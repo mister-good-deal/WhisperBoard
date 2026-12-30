@@ -55,6 +55,7 @@ fun MainSettingsScreen(
             Column(
                 Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))
             ) {
+                MicPermissionCard()
                 ModelCard()
                 Preference(
                     name = stringResource(R.string.language_and_layouts_title),

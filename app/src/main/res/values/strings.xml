@@ -1115,7 +1115,9 @@ New dictionary:
 
     <!-- new strings should go above the section for gesture data gathering -->
     <!-- WhisperBoard: local model download and keep-alive -->
-    <string name="dictation_model_missing_toast">No dictation model yet. Download it in the settings.</string>
+    <string name="dictation_mic_permission_title">Microphone access needed</string>
+    <string name="dictation_mic_permission_summary">Dictation cannot start without it. Your voice is transcribed on this device only.</string>
+    <string name="dictation_mic_permission_button">Open permissions</string>
     <string name="dictation_model_card_missing_title">Dictation model not downloaded</string>
     <string name="dictation_model_card_missing_summary">Dictation runs on your device with %1$s: %2$d MB, downloaded once, Wi-Fi recommended.</string>
     <string name="dictation_model_download_size">Download (%1$d MB)</string>

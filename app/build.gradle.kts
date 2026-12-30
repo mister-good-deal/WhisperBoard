@@ -22,8 +22,8 @@ android {
         applicationId = "whisperboard.local"
         minSdk = 21
         targetSdk = 35
-        versionCode = 31100
-        versionName = "3.11-local"
+        versionCode = 31101
+        versionName = "3.11-local.1"
         ndk {
             abiFilters.clear()
             abiFilters.add("arm64-v8a")

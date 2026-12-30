@@ -4,8 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
-import android.widget.Toast
 import androidx.core.content.ContextCompat
+import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.R
 import com.k2fsa.sherpa.onnx.Vad
 import kotlinx.coroutines.*
@@ -35,8 +35,8 @@ class WhisperManager(private val context: Context) {
     var onCancelled: (() -> Unit)? = null
     /** "envoie" (SEND) or "annule" said alone (CANCEL: take the previous dictation back). */
     var onAction: ((DictationAction) -> Unit)? = null
-    /** Mic pressed without a local model: the keyboard opens the settings on the download. */
-    var onModelMissing: (() -> Unit)? = null
+    /** Mic pressed without the microphone permission or a model: the keyboard opens the settings, which ask for them. */
+    var onSetupNeeded: (() -> Unit)? = null
     var onStateChanged: ((RecordingState) -> Unit)? = null
 
     enum class RecordingState { IDLE, RECORDING, TRANSCRIBING }
@@ -88,7 +88,7 @@ class WhisperManager(private val context: Context) {
         FileLogger.log(TAG, "--- startSession #$sessionCount (isTranscribing=$isTranscribing)")
         if (isTranscribing) {
             FileLogger.log(TAG, "BLOCKED: previous transcription still running")
-            Toast.makeText(context, "Transcription in progress...", Toast.LENGTH_SHORT).show()
+            toast("Transcription in progress...")
             return
         }
         startRecording()
@@ -104,21 +104,20 @@ class WhisperManager(private val context: Context) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
             != PackageManager.PERMISSION_GRANTED) {
             Log.w(TAG, "RECORD_AUDIO permission not granted")
-            Toast.makeText(context, "Microphone permission required", Toast.LENGTH_SHORT).show()
+            onSetupNeeded?.invoke()
             return
         }
 
         if (sherpaClient == null || vad == null) {
             if (!SherpaModelManager(context).isInstalled()) {
-                Toast.makeText(context, R.string.dictation_model_missing_toast, Toast.LENGTH_LONG).show()
-                onModelMissing?.invoke()
+                onSetupNeeded?.invoke()
                 return
             }
             onStateChanged?.invoke(RecordingState.TRANSCRIBING)
             Log.d(TAG, "Loading Parakeet on first use...")
             if (!loadEngine()) {
                 onStateChanged?.invoke(RecordingState.IDLE)
-                Toast.makeText(context, "Failed to load Parakeet model.", Toast.LENGTH_LONG).show()
+                toast("Failed to load the speech model.")
                 return
             }
         }
@@ -133,7 +132,7 @@ class WhisperManager(private val context: Context) {
         recorder.onSamples = { samples -> transcriber.feed(samples) }
         if (!recorder.start()) {
             Log.e(TAG, "Failed to start audio recording")
-            Toast.makeText(context, "Microphone unavailable", Toast.LENGTH_SHORT).show()
+            toast("Microphone unavailable")
             onStateChanged?.invoke(RecordingState.IDLE)
             return
         }
@@ -142,12 +141,15 @@ class WhisperManager(private val context: Context) {
         armMaxDuration()
     }
 
+    /** Shown by the keyboard itself: Android 13+ hides the toasts of apps without the notification permission. */
+    private fun toast(text: String) = KeyboardSwitcher.getInstance().showToast(text, false)
+
     private fun armMaxDuration() {
         maxDurationJob?.cancel()
         maxDurationJob = scope.launch {
             delay(MAX_RECORDING_MS)
             if (recorder.isActive) {
-                Toast.makeText(context, R.string.dictation_max_duration_reached, Toast.LENGTH_SHORT).show()
+                toast(context.getString(R.string.dictation_max_duration_reached))
                 stopRecording()
             }
         }

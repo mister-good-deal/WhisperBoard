@@ -583,8 +583,8 @@ public class LatinIME extends InputMethodService implements
             else undoLastDictation();
             return Unit.INSTANCE;
         });
-        mWhisperManager.setOnModelMissing(() -> {
-            // the settings home shows the download card on top (ModelCard)
+        mWhisperManager.setOnSetupNeeded(() -> {
+            // the settings home asks for the microphone and offers the model (MicPermissionCard, ModelCard)
             launchSettings();
             return Unit.INSTANCE;
         });

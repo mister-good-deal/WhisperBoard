@@ -11,7 +11,10 @@
   `keystore.properties` à la racine (gitignorés). Perdre la clé oblige à désinstaller avant toute mise à jour.
   Sans SDK Android sur le poste, depuis la racine du repo (image et volume créés le 2026-12-30) :
   `podman run --rm --network=none --security-opt label=disable -v "$PWD":/src -v wb-gradle-rel:/gh -e GRADLE_USER_HOME=/gh -w /src whisperboard-verify sh -c 'git config --global --add safe.directory /src; ./gradlew --offline assembleRelease'`
-- `scripts/release.sh` publie chez l'amont (`origin`) : ne pas l'utiliser ici.
+- **Permission micro** : demandée par `MicPermissionCard` à l'ouverture des réglages, un clavier ne peut pas afficher la
+  demande lui-même. Tester sans `adb shell pm grant`, qui masque ce cas. Messages de dictée : `KeyboardSwitcher.showToast`,
+  Android 13+ cache les toasts des apps sans permission de notification.
+- Dépôts : `origin` est l'amont (David), `fork` celui de Romain. `scripts/release.sh` publie vers `origin` : ne pas l'utiliser ici.
 - Tests : `XLinkTest` (2), `insertLetterIntoWordHangulFails` et `detectEmojisAtEndFail` échouaient déjà avant le fork.
 
 ## Quoi
