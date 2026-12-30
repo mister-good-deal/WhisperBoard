@@ -828,16 +828,8 @@ public class LatinIME extends InputMethodService implements
             },
             (Runnable) () -> {
                 if (mWhisperManager != null) mWhisperManager.releaseRecord();
-            },
-            (java.util.function.Consumer<String>) (result) -> {
-                mInputLogic.mConnection.commitText(result, 1);
             }
         );
-
-        mActionBarController.init(() -> {
-            CharSequence selected = mInputLogic.mConnection.getSelectedText(0);
-            return selected != null ? selected.toString() : null;
-        });
     }
 
     public void updateSuggestionStripView(View view) {
@@ -932,6 +924,8 @@ public class LatinIME extends InputMethodService implements
 
     void onStartInputViewInternal(final EditorInfo editorInfo, final boolean restarting) {
         super.onStartInputView(editorInfo, restarting);
+        // the model may have been downloaded or changed in the settings since the last time
+        if (!restarting && mWhisperManager != null) mWhisperManager.preloadModel();
 
         // only for active gesture data gathering, remove when data gathering phase is done (end of 2026 latest)
         if (GestureDataGatheringKt.isInActiveGatheringMode(editorInfo)) {

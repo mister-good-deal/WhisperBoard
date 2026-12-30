@@ -19,14 +19,14 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "helium314.keyboard"
+        applicationId = "whisperboard.local"
         minSdk = 21
         targetSdk = 35
         versionCode = 31100
-        versionName = "3.11"
+        versionName = "3.11-local"
         ndk {
             abiFilters.clear()
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
+            abiFilters.add("arm64-v8a")
         }
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
@@ -105,6 +105,8 @@ android {
         jniLibs {
             // shrinks APK by 3 MB, zipped size unchanged
             useLegacyPackaging = true
+            // C and C++ bindings of sherpa-onnx: the app only loads libsherpa-onnx-jni.so
+            excludes += listOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so")
         }
     }
 
@@ -136,11 +138,8 @@ android {
 }
 
 dependencies {
-    // sherpa-onnx 2.0.4 — moteur Parakeet Ultra (Parakeet TDT v3 post-entraîné), multilingue
+    // sherpa-onnx 2.0.4 — moteur des modèles Parakeet (voir LocalModel.kt)
     implementation(files("libs/sherpa-onnx-2.0.4.aar"))
-
-    // deepgram streaming (WebSocket)
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     // androidx
     implementation("androidx.core:core-ktx:1.16.0") // 1.17 requires SDK 36

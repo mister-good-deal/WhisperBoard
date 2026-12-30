@@ -180,18 +180,18 @@ fun WelcomeWizard(
                         Text(stringResource(R.string.setup_step3_action), Modifier.weight(1f))
                     }
                 } else if (step == 3) {
-                    val sizeMB = ModelDownloadManager.sizeMB(ctx).toInt()
+                    val sizeMB = ModelDownloadManager.sizeMB
                     val downloading = modelState as? ModelDownloadManager.State.Downloading
                     Step(
                         step,
                         stringResource(R.string.setup_step_model_title),
-                        stringResource(R.string.setup_step_model_instruction, sizeMB),
+                        stringResource(R.string.setup_step_model_instruction, ModelDownloadManager.selected.title, sizeMB),
                         if (downloading != null) "${(downloading.progress * 100).toInt()} %"
                         else stringResource(R.string.dictation_model_download_size, sizeMB),
                         painterResource(R.drawable.ic_mic_action_bar)
                     ) { ModelDownloadManager.download(ctx) }
                     if (modelState is ModelDownloadManager.State.Failed)
-                        Text(stringResource(R.string.whisper_download_failed), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                        Text(stringResource(modelState.message), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                     Spacer(Modifier.height(4.dp))
                     Row(
                         Modifier.clickable { step = 4 }

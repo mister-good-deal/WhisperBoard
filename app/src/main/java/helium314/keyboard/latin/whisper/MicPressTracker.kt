@@ -40,6 +40,14 @@ class MicPressTracker(
         return Action.START
     }
 
+    /**
+     * Recording really started. Loading the model first blocks the thread for seconds, and the
+     * release of a quick tap, handled only afterwards, would otherwise count as a hold and stop it.
+     */
+    fun onStarted() {
+        pressedAt = clock()
+    }
+
     fun onRelease(mode: MicButtonMode, recording: Boolean): Action {
         if (pressStopped) {
             pressStopped = false

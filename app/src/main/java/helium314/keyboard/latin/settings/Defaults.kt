@@ -167,14 +167,13 @@ object Defaults {
     const val PREF_SPACE_BAR_TEXT = ""
     const val PREF_TIMESTAMP_FORMAT = "yyyy-MM-dd HH:mm:ss"
     const val PREF_WHISPER_LANGUAGE = "fr"
-    const val PREF_TRANSCRIPTION_MODE = "auto"
-    const val PREF_UPDATE_CHECK_AUTO = true
+    const val PREF_DICTATION_MODEL = "ultra"
+    const val PREF_DICTATION_THREADS = 4
     const val PREF_MIC_BUTTON_MODE = "auto"
     const val PREF_DICTATION_VOICE_COMMANDS = true
     const val PREF_DICTATION_REMOVE_FILLERS = true
     const val PREF_DICTATION_LIVE_TEXT = true
     const val PREF_KEEP_MODEL_LOADED = false
-    const val PREF_MODEL_REDOWNLOAD = false
     const val PREF_EMOJI_RECENT_KEYS = ""
     const val PREF_LAST_SHOWN_EMOJI_CATEGORY_PAGE_ID = 0
     const val PREF_SHOW_DEBUG_SETTINGS = false

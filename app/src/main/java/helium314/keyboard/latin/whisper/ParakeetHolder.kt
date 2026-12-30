@@ -17,16 +17,17 @@ object ParakeetHolder {
     /** The model if it is already in memory, without loading it. */
     fun peek(): SherpaClient? = client
 
-    /** Loads the model on first call (seconds, call off the main thread). Null when not installed or broken. */
+    /** Loads the chosen model on first call (seconds, call off the main thread). Null when not installed or broken. */
     @Synchronized
     fun get(context: Context): SherpaClient? {
         client?.let { return it }
-        val manager = SherpaModelManager(context.applicationContext)
+        val app = context.applicationContext
+        val manager = SherpaModelManager(app)
         if (!manager.isInstalled()) return null
         return try {
-            SherpaClient(manager.getModelDir()).also { client = it }
+            SherpaClient(manager.modelDir, manager.model, DictationPrefs(app).threads).also { client = it }
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to load Parakeet", e)
+            Log.e(TAG, "Failed to load ${manager.model.title}", e)
             null
         }
     }

@@ -1,3 +1,8 @@
+> **This is a modified version of [WhisperBoard](https://github.com/david-digitis/WhisperBoard) 3.11 (December 2026).**
+> Removed: the Deepgram cloud engine, the Gemini AI actions and the in-app updater. Added: a choice of speech models
+> (each file pinned by SHA-256) and of processor threads. arm64 phones only, own application id (`whisperboard.local`).
+> The network is only used to download a speech model from Hugging Face. The rest of this page describes the original.
+
 <h1 align="center">WhisperBoard</h1>
 
 <p align="center">

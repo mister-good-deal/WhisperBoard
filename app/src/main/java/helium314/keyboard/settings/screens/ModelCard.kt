@@ -23,17 +23,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.whisper.DictationPrefs
 import helium314.keyboard.latin.whisper.ModelDownloadManager
 import helium314.keyboard.latin.whisper.ModelDownloadManager.State
-import helium314.keyboard.latin.whisper.TranscriptionMode
 
 /** Progress, error and buttons of the local model download, shared by every screen that offers it. */
 @Composable
 fun ModelDownloadControls(showDelete: Boolean) {
     val context = LocalContext.current
     val state = ModelDownloadManager.state
-    val sizeMB = ModelDownloadManager.sizeMB(context).toInt()
+    val sizeMB = ModelDownloadManager.sizeMB
 
     if (state is State.Downloading) {
         Spacer(Modifier.height(8.dp))
@@ -48,7 +46,7 @@ fun ModelDownloadControls(showDelete: Boolean) {
     if (state is State.Failed) {
         Spacer(Modifier.height(4.dp))
         Text(
-            text = stringResource(R.string.whisper_download_failed),
+            text = stringResource(state.message),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
         )
@@ -68,19 +66,13 @@ fun ModelDownloadControls(showDelete: Boolean) {
     }
 }
 
-/**
- * Banner at the top of the settings when offline dictation has no model: either never downloaded,
- * or removed by an update that switched models (then it says so, see SherpaModelManager).
- */
+/** Banner at the top of the settings when the chosen dictation model is not on the device. */
 @Composable
 fun ModelCard() {
     val context = LocalContext.current
     LaunchedEffect(Unit) { ModelDownloadManager.refresh(context) }
     val state = ModelDownloadManager.state
     if (state is State.Installed) return
-    if (DictationPrefs(context).transcriptionMode == TranscriptionMode.CLOUD) return
-    val redownload = ModelDownloadManager.redownloadNeeded
-    val sizeMB = ModelDownloadManager.sizeMB(context).toInt()
 
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -88,18 +80,15 @@ fun ModelCard() {
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
-                text = stringResource(
-                    if (redownload) R.string.dictation_model_card_redownload_title
-                    else R.string.dictation_model_card_missing_title
-                ),
+                text = stringResource(R.string.dictation_model_card_missing_title),
                 style = MaterialTheme.typography.titleMedium,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(
-                    if (redownload) R.string.dictation_model_card_redownload_summary
-                    else R.string.dictation_model_card_missing_summary,
-                    sizeMB,
+                    R.string.dictation_model_card_missing_summary,
+                    ModelDownloadManager.selected.title,
+                    ModelDownloadManager.sizeMB,
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )

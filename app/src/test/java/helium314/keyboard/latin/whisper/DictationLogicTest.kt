@@ -24,6 +24,14 @@ class MicPressTrackerTest {
         assertEquals(Action.STOP, tracker.onRelease(MicButtonMode.AUTO, recording = true))
     }
 
+    @Test fun autoTapSurvivesASlowStart() {
+        assertEquals(Action.START, tracker.onPress(recording = false))
+        now += 2500 // model loading blocks the thread, the release waits in the queue
+        tracker.onStarted()
+        now += 20
+        assertEquals(Action.NONE, tracker.onRelease(MicButtonMode.AUTO, recording = true))
+    }
+
     @Test fun holdModeStopsOnEveryRelease() {
         assertEquals(Action.START, tracker.onPress(recording = false))
         now += 50

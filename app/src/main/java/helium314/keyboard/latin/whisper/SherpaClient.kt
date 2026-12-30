@@ -1,6 +1,10 @@
 package helium314.keyboard.latin.whisper
 
+import android.os.SystemClock
 import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
@@ -14,52 +18,54 @@ import java.io.File
 
 private const val TAG = "SherpaClient"
 private const val SAMPLE_RATE = 16000
-private const val NUM_THREADS = 2
+
+/** How long the last piece of dictation took, shown next to the thread setting to compare values. */
+class DecodeStats(val audioMs: Long, val decodeMs: Long, val threads: Int)
 
 /**
- * Wrapper sherpa-onnx pour le moteur Parakeet Ultra (Parakeet TDT 0.6B v3 post-entraîné par
- * Moondream, CC-BY-4.0, 25 langues). Même architecture et même format que v3.
- *
- * Le modele Parakeet est compose de 4 fichiers (encoder/decoder/joiner/tokens)
- * places dans [modelDir]. Format audio attendu : FloatArray PCM mono [-1.0, 1.0]
- * a 16 kHz, ce que produit deja AudioRecorder.stop().
+ * Wrapper sherpa-onnx pour les modeles Parakeet de [LocalModel], dont les fichiers
+ * sont places dans [modelDir]. Format audio attendu : FloatArray PCM mono [-1.0, 1.0]
+ * a 16 kHz, ce que produit deja AudioRecorder.
  */
-class SherpaClient(modelDir: File) {
+class SherpaClient(modelDir: File, model: LocalModel, private val threads: Int) {
 
     private val recognizer: OfflineRecognizer
+    private var released = false
 
     init {
-        val files = ModelFiles(modelDir)
-        files.requireAll()
-
+        fun path(name: String) = File(modelDir, name).absolutePath
         val config = OfflineRecognizerConfig(
             featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
             modelConfig = OfflineModelConfig(
                 transducer = OfflineTransducerModelConfig(
-                    encoder = files.encoder.absolutePath,
-                    decoder = files.decoder.absolutePath,
-                    joiner = files.joiner.absolutePath,
+                    encoder = path(model.graph("encoder")),
+                    decoder = path(model.graph("decoder")),
+                    joiner = path(model.graph("joiner")),
                 ),
-                tokens = files.tokens.absolutePath,
+                tokens = path("tokens.txt"),
                 modelType = "nemo_transducer",
-                numThreads = NUM_THREADS,
+                numThreads = threads,
                 debug = false,
                 provider = "cpu",
             ),
             decodingMethod = "greedy_search",
         )
         recognizer = OfflineRecognizer(assetManager = null, config = config)
-        Log.d(TAG, "Parakeet loaded from ${modelDir.absolutePath}")
+        Log.d(TAG, "${model.title} loaded from ${modelDir.absolutePath}, $threads threads")
     }
 
     @Synchronized
     fun transcribe(samples: FloatArray): String {
-        if (samples.isEmpty()) return ""
+        // released: the model was switched or deleted in the settings during a dictation
+        if (samples.isEmpty() || released) return ""
+        val start = SystemClock.elapsedRealtime()
         val stream = recognizer.createStream()
         return try {
             stream.acceptWaveform(samples, sampleRate = SAMPLE_RATE)
             recognizer.decode(stream)
-            recognizer.getResult(stream).text
+            recognizer.getResult(stream).text.also {
+                lastDecode = DecodeStats(samples.size * 1000L / SAMPLE_RATE, SystemClock.elapsedRealtime() - start, threads)
+            }
         } finally {
             stream.release()
         }
@@ -67,28 +73,15 @@ class SherpaClient(modelDir: File) {
 
     @Synchronized
     fun release() {
+        if (released) return
+        released = true
         recognizer.release()
     }
 
-    private class ModelFiles(dir: File) {
-        val encoder = File(dir, "encoder.int8.onnx")
-        val decoder = File(dir, "decoder.int8.onnx")
-        val joiner = File(dir, "joiner.int8.onnx")
-        val tokens = File(dir, "tokens.txt")
-
-        fun requireAll() {
-            val missing = listOf(encoder, decoder, joiner, tokens).filterNot { it.exists() }
-            require(missing.isEmpty()) {
-                "Missing Parakeet model files: ${missing.joinToString { it.name }}"
-            }
-        }
-    }
-
     companion object {
-        const val MODEL_DIR_NAME = "sherpa-parakeet-ultra"
+        var lastDecode: DecodeStats? by mutableStateOf(null)
+            private set
 
-        /** Model folders of earlier releases, deleted at startup to give the 640 MB back. */
-        val LEGACY_MODEL_DIR_NAMES = listOf("sherpa-parakeet-v3")
         private const val VAD_ASSET = "silero_vad.onnx"
 
         /** Silero VAD bundled in assets (MIT). Null when it cannot load: live text then degrades gracefully. */
@@ -113,15 +106,6 @@ class SherpaClient(modelDir: File) {
         } catch (e: Exception) {
             Log.e(TAG, "Silero VAD failed to load, live text disabled", e)
             null
-        }
-
-        fun isModelInstalled(parentDir: File): Boolean {
-            val dir = File(parentDir, MODEL_DIR_NAME)
-            return dir.isDirectory &&
-                File(dir, "encoder.int8.onnx").exists() &&
-                File(dir, "decoder.int8.onnx").exists() &&
-                File(dir, "joiner.int8.onnx").exists() &&
-                File(dir, "tokens.txt").exists()
         }
     }
 }

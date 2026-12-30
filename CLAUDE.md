@@ -1,5 +1,19 @@
 # Projet : WhisperBoard
 
+## Ce fork (branche `fork/local-only`) : prime sur la suite du fichier
+
+- **Retiré** : Deepgram, Gemini, modes cloud/auto, updater intégré (et OkHttp, `REQUEST_INSTALL_PACKAGES`).
+  Seul accès réseau : `SherpaModelManager`, vers Hugging Face.
+- **Modèles** : `whisper/LocalModel.kt`, liste fixe. Chaque fichier est figé par commit Hugging Face, taille et SHA-256.
+  Pour en ajouter un : même type `nemo_transducer`, le tester avec la version de sherpa-onnx de `app/libs/`.
+- **Threads** : réglage 2/4/6/8 (défaut 4), avec la durée du dernier segment décodé à l'écran.
+- **Build** : arm64-v8a seul, `applicationId = "whisperboard.local"`, clé `whisperboard-local.jks` et
+  `keystore.properties` à la racine (gitignorés). Perdre la clé oblige à désinstaller avant toute mise à jour.
+  Sans SDK Android sur le poste, depuis la racine du repo (image et volume créés le 2026-12-30) :
+  `podman run --rm --network=none --security-opt label=disable -v "$PWD":/src -v wb-gradle-rel:/gh -e GRADLE_USER_HOME=/gh -w /src whisperboard-verify sh -c 'git config --global --add safe.directory /src; ./gradlew --offline assembleRelease'`
+- `scripts/release.sh` publie chez l'amont (`origin`) : ne pas l'utiliser ici.
+- Tests : `XLinkTest` (2), `insertLetterIntoWordHangulFails` et `detectEmojisAtEndFail` échouaient déjà avant le fork.
+
 ## Quoi
 
 Clavier Android avec **dictée vocale**, fork de
